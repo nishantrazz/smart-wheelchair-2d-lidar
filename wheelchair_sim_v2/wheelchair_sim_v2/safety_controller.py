@@ -1,15 +1,11 @@
 #!/usr/bin/env python3
-"""Last-line safety filter between Nav2 (/cmd_vel_nav) and the wheelchair (/cmd_vel_safe).
+"""Last-line safety filter:  /cmd_vel_smoothed  ->  /cmd_vel_safe.
 
-Changes vs. the original:
-  * Runs on SIM time (use_sim_time) so a slow Gazebo (RTF < 1) is not mistaken
-    for a dead sensor / dead command.
-  * Linear speed is scaled down smoothly inside a slow zone instead of
-    switching from full speed to zero (hard stops made Nav2 report
-    "failed to make progress" and abort long routes).
-  * Turning is checked against the FRONT-left / FRONT-right sectors, because
-    the chair pivots about the rear drive axle and its nose sweeps sideways.
-  * Thresholds are ROS parameters.
+Chain in v2:  Nav2 controller -> /cmd_vel_nav -> velocity_smoother -> /cmd_vel_smoothed
+              -> safety_controller -> /cmd_vel_safe -> wheelchair
+
+All distances are CLEARANCES measured from the edge of the chair body
+(published by obstacle_detection), already combining 3D LiDAR and depth camera.
 """
 import math
 
@@ -23,38 +19,31 @@ class SafetyController(Node):
 
     def __init__(self):
         super().__init__('safety_controller')
-
-        # distances are measured from the LiDAR (0.45 m ahead of the axle)
-        self.declare_parameter('front_stop', 0.38)
+        self.declare_parameter('input_topic', '/cmd_vel_smoothed')
+        self.declare_parameter('front_stop', 0.30)
         self.declare_parameter('front_slow', 0.90)
-        self.declare_parameter('rear_stop', 0.38)
-        self.declare_parameter('turn_stop', 0.30)
+        self.declare_parameter('rear_stop', 0.30)
+        self.declare_parameter('turn_stop', 0.20)
         self.declare_parameter('sensor_timeout', 1.0)
         self.declare_parameter('command_timeout', 0.5)
-
-        self.front_stop = self.get_parameter('front_stop').value
-        self.front_slow = self.get_parameter('front_slow').value
-        self.rear_stop = self.get_parameter('rear_stop').value
-        self.turn_stop = self.get_parameter('turn_stop').value
-        self.sensor_timeout = self.get_parameter('sensor_timeout').value
-        self.command_timeout = self.get_parameter('command_timeout').value
+        g = lambda n: self.get_parameter(n).value
+        self.front_stop, self.front_slow = g('front_stop'), g('front_slow')
+        self.rear_stop, self.turn_stop = g('rear_stop'), g('turn_stop')
+        self.sensor_timeout, self.command_timeout = g('sensor_timeout'), g('command_timeout')
 
         self.dist = {k: None for k in ('front', 'rear', 'fl', 'fr')}
         self.stamp = {k: None for k in self.dist}
         self.last_cmd = Twist()
         self.last_cmd_time = None
 
-        self.create_subscription(Twist, '/cmd_vel_nav', self.cmd_cb, 10)
-        for key, topic in (('front', '/obstacle/front'),
-                           ('rear', '/obstacle/rear'),
-                           ('fl', '/obstacle/front_left'),
-                           ('fr', '/obstacle/front_right')):
-            self.create_subscription(
-                Float32, topic, lambda m, k=key: self.dist_cb(k, m), 10)
-
+        self.create_subscription(Twist, g('input_topic'), self.cmd_cb, 10)
+        for key, topic in (('front', '/obstacle/front'), ('rear', '/obstacle/rear'),
+                           ('fl', '/obstacle/front_left'), ('fr', '/obstacle/front_right')):
+            self.create_subscription(Float32, topic,
+                                     lambda m, k=key: self.dist_cb(k, m), 10)
         self.pub = self.create_publisher(Twist, '/cmd_vel_safe', 10)
         self.create_timer(0.05, self.step)
-        self.get_logger().info('Safety controller started (slow zone + stop zone)')
+        self.get_logger().info(f'Safety controller v2 started, input={g("input_topic")}')
 
     def cmd_cb(self, msg):
         self.last_cmd = msg
@@ -69,9 +58,8 @@ class SafetyController(Node):
 
     def step(self):
         out = Twist()
-
         if any(self.age(self.stamp[k]) > self.sensor_timeout for k in self.dist):
-            self.get_logger().warning('LiDAR data stale - STOP', throttle_duration_sec=2.0)
+            self.get_logger().warning('obstacle data stale - STOP', throttle_duration_sec=2.0)
             self.pub.publish(out)
             return
         if self.last_cmd_time is None or self.age(self.last_cmd_time) > self.command_timeout:
@@ -81,8 +69,7 @@ class SafetyController(Node):
             self.pub.publish(out)
             return
 
-        v = self.last_cmd.linear.x
-        w = self.last_cmd.angular.z
+        v, w = self.last_cmd.linear.x, self.last_cmd.angular.z
 
         if v > 0.0:
             d = self.dist['front']
@@ -90,7 +77,7 @@ class SafetyController(Node):
                 self.get_logger().warning(f'FORWARD BLOCKED ({d:.2f} m)', throttle_duration_sec=1.0)
             elif d < self.front_slow:
                 scale = (d - self.front_stop) / (self.front_slow - self.front_stop)
-                out.linear.x = v * max(0.2, scale)   # never creep below 20 %
+                out.linear.x = v * max(0.2, scale)
             else:
                 out.linear.x = v
         elif v < 0.0:
@@ -99,17 +86,16 @@ class SafetyController(Node):
             else:
                 out.linear.x = v
 
-        if w > 0.0:        # turning left: nose swings left
+        if w > 0.0:
             if self.dist['fl'] <= self.turn_stop:
                 self.get_logger().warning('LEFT TURN BLOCKED', throttle_duration_sec=1.0)
             else:
                 out.angular.z = w
-        elif w < 0.0:      # turning right
+        elif w < 0.0:
             if self.dist['fr'] <= self.turn_stop:
                 self.get_logger().warning('RIGHT TURN BLOCKED', throttle_duration_sec=1.0)
             else:
                 out.angular.z = w
-
         self.pub.publish(out)
 
 

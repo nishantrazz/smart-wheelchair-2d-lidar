@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.8)
-project(wheelchair_sim_fixed)
+project(wheelchair_sim_v2)
 
 find_package(ament_cmake REQUIRED)
 
@@ -8,10 +8,10 @@ install(DIRECTORY launch urdf worlds config maps
 )
 
 install(PROGRAMS
-  wheelchair_sim/obstacle_detection.py
-  wheelchair_sim/safety_controller.py
+  wheelchair_sim_v2/obstacle_detection.py
+  wheelchair_sim_v2/safety_controller.py
+  scripts/waypoint_patrol.py
   DESTINATION lib/${PROJECT_NAME}
 )
 
 ament_package()
-
