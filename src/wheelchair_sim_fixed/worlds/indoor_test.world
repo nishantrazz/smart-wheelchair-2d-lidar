@@ -1,0 +1,168 @@
+<?xml version="1.0"?>
+<sdf version="1.6">
+  <world name="indoor_test">
+
+    <gravity>0 0 -9.81</gravity>
+
+    <physics name="default_physics" type="ode">
+      <max_step_size>0.001</max_step_size>
+      <real_time_update_rate>1000</real_time_update_rate>
+    </physics>
+
+    <include>
+      <uri>model://sun</uri>
+    </include>
+
+    <include>
+      <uri>model://ground_plane</uri>
+    </include>
+
+    <!-- Room boundary: approximately 10 m x 10 m -->
+    <model name="north_wall">
+      <static>true</static>
+      <pose>0 10 0.75 0 0 0</pose>
+      <link name="wall">
+        <collision name="collision">
+          <geometry><box><size>20 0.2 1.5</size></box></geometry>
+        </collision>
+        <visual name="visual">
+          <geometry><box><size>20 0.2 1.5</size></box></geometry>
+          <material><ambient>0.75 0.75 0.75 1</ambient></material>
+        </visual>
+      </link>
+    </model>
+
+    <model name="south_wall">
+      <static>true</static>
+      <pose>0 -10 0.75 0 0 0</pose>
+      <link name="wall">
+        <collision name="collision">
+          <geometry><box><size>20 0.2 1.5</size></box></geometry>
+        </collision>
+        <visual name="visual">
+          <geometry><box><size>20 0.2 1.5</size></box></geometry>
+          <material><ambient>0.75 0.75 0.75 1</ambient></material>
+        </visual>
+      </link>
+    </model>
+
+    <model name="east_wall">
+      <static>true</static>
+      <pose>10 0 0.75 0 0 0</pose>
+      <link name="wall">
+        <collision name="collision">
+          <geometry><box><size>0.2 20 1.5</size></box></geometry>
+        </collision>
+        <visual name="visual">
+          <geometry><box><size>0.2 20 1.5</size></box></geometry>
+          <material><ambient>0.75 0.75 0.75 1</ambient></material>
+        </visual>
+      </link>
+    </model>
+
+    <model name="west_wall">
+      <static>true</static>
+      <pose>-10 0 0.75 0 0 0</pose>
+      <link name="wall">
+        <collision name="collision">
+          <geometry><box><size>0.2 20 1.5</size></box></geometry>
+        </collision>
+        <visual name="visual">
+          <geometry><box><size>0.2 20 1.5</size></box></geometry>
+          <material><ambient>0.75 0.75 0.75 1</ambient></material>
+        </visual>
+      </link>
+    </model>
+
+    <!-- Obstacle 1: ahead and to the right of the starting position -->
+    <model name="obstacle_front_right">
+      <static>true</static>
+      <pose>2.0 -0.9 0.4 0 0 0</pose>
+      <link name="box">
+        <collision name="collision">
+          <geometry><box><size>0.7 0.7 0.8</size></box></geometry>
+        </collision>
+        <visual name="visual">
+          <geometry><box><size>0.7 0.7 0.8</size></box></geometry>
+          <material><ambient>0.8 0.15 0.1 1</ambient></material>
+        </visual>
+      </link>
+    </model>
+
+    <!-- Obstacle 2: ahead and to the left -->
+    <model name="obstacle_front_left">
+      <static>true</static>
+      <pose>2.8 1.2 0.35 0 0 0</pose>
+      <link name="box">
+        <collision name="collision">
+          <geometry><box><size>0.8 0.8 0.7</size></box></geometry>
+        </collision>
+        <visual name="visual">
+          <geometry><box><size>0.8 0.8 0.7</size></box></geometry>
+          <material><ambient>0.1 0.3 0.9 1</ambient></material>
+        </visual>
+      </link>
+    </model>
+
+    <!-- Obstacle 3: central block farther into the room -->
+    <model name="obstacle_center">
+      <static>true</static>
+      <pose>0.5 2.5 0.45 0 0 0</pose>
+      <link name="box">
+        <collision name="collision">
+          <geometry><box><size>0.9 0.9 0.9</size></box></geometry>
+        </collision>
+        <visual name="visual">
+          <geometry><box><size>0.9 0.9 0.9</size></box></geometry>
+          <material><ambient>0.9 0.65 0.1 1</ambient></material>
+        </visual>
+      </link>
+    </model>
+
+    <!-- Obstacle 4: left-side test block -->
+    <model name="obstacle_left">
+      <static>true</static>
+      <pose>-2.0 1.0 0.35 0 0 0</pose>
+      <link name="box">
+        <collision name="collision">
+          <geometry><box><size>0.7 0.7 0.7</size></box></geometry>
+        </collision>
+        <visual name="visual">
+          <geometry><box><size>0.7 0.7 0.7</size></box></geometry>
+          <material><ambient>0.1 0.7 0.2 1</ambient></material>
+        </visual>
+      </link>
+    </model>
+
+    <!-- Obstacle 5: right-side test block -->
+    <model name="obstacle_right">
+      <static>true</static>
+      <pose>-2.0 -1.5 0.35 0 0 0</pose>
+      <link name="box">
+        <collision name="collision">
+          <geometry><box><size>0.7 0.7 0.7</size></box></geometry>
+        </collision>
+        <visual name="visual">
+          <geometry><box><size>0.7 0.7 0.7</size></box></geometry>
+          <material><ambient>0.7 0.1 0.7 1</ambient></material>
+        </visual>
+      </link>
+    </model>
+
+    <!-- Obstacle 6: rear-side test block -->
+    <model name="obstacle_rear">
+      <static>true</static>
+      <pose>-3.0 0.0 0.4 0 0 0</pose>
+      <link name="box">
+        <collision name="collision">
+          <geometry><box><size>0.6 0.6 0.8</size></box></geometry>
+        </collision>
+        <visual name="visual">
+          <geometry><box><size>0.6 0.6 0.8</size></box></geometry>
+          <material><ambient>0.9 0.3 0.1 1</ambient></material>
+        </visual>
+      </link>
+    </model>
+
+  </world>
+</sdf>
